@@ -1,0 +1,18 @@
+[package]
+name = "yt-powermenu"
+version = "0.1.0"
+edition = "2021"
+description = "GUI power menu (lock/sleep/reboot/shutdown) yang manggil script yt-power"
+
+[[bin]]
+name = "yt-powermenu"
+path = "src/main.rs"
+
+[dependencies]
+gtk4 = { version = "0.9", package = "gtk4", features = ["v4_10"] }
+glib = "0.20"
+
+[profile.release]
+opt-level = 3
+lto = true
+strip = true
