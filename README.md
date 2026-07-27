@@ -1,16 +1,19 @@
 # yt-powermenu
 
-GUI power menu (Rust + GTK4) buat Hyprland/Niri: **Lock**, **Sleep**, **Reboot**, **Shutdown** — tinggal manggil script `yt-power` lo yang udah ada.
+GUI power menu (Rust + GTK4) buat Hyprland/Niri: **Lock**, **Sleep**, **Logout**, **Reboot**, **Shutdown** — tinggal manggil script `yt-power` lo yang udah ada.
 
 Styling pakai Catppuccin Mocha + JetBrains Mono Nerd Font, cocok sama rice yang udah lo pakai di Quickshell/Hyprlock.
 
 ## Fitur
 
-- 4 tombol bulat: Lock, Sleep, Reboot, Shutdown
+- 5 tombol bulat: Lock, Sleep, Logout, Reboot, Shutdown
 - Reboot & Shutdown minta konfirmasi dulu (pake `AlertDialog`) biar gak kepencet gak sengaja
+- Navigasi keyboard: `Arrow Left/Right/Up/Down` buat pindah tombol
 - `Esc` buat nutup window tanpa aksi apa-apa
-- Window auto-nutup abis aksi non-destruktif (lock/sleep) dijalankan
-- Cari binary `yt-power` otomatis: PATH dulu → `~/.local/bin` → `/usr/local/bin` → `/usr/bin`
+- Window auto-nutup abis aksi non-destruktif (lock/sleep/logout) dijalankan
+- Sleep otomatis lock dulu sebelum suspend
+- Detek `hyprshutdown` otomatis buat logout/reboot/shutdown yang lebih mulus
+- Focus-visible styling biar keyboard navigation kelihatan
 
 ## Instalasi
 
@@ -60,5 +63,5 @@ windowrulev2 = center, class:^(com.ytpower.menu)$
 
 ## Catatan
 
-- App ini cuma manggil `yt-power -l/-s/-r/-p`, jadi logic power management tetap sepenuhnya di script bash lo — GUI ini murni front-end tombol.
-- Kalau mau ganti warna aksen tiap tombol, edit konstanta `CSS` di `src/main.rs` (udah pake variabel warna Catppuccin Mocha: blue, lavender, peach, red).
+- App ini built-in logic power management-nya langsung, gak dependen sama `yt-power` script. Tapi script `yt-power` tetap disertakan di repo ini kalau mau dipake standalone.
+- Kalau mau ganti warna aksen tiap tombol, edit konstanta `CSS` di `src/main.rs` (udah pake variabel warna Catppuccin Mocha: blue, lavender, green, peach, red).

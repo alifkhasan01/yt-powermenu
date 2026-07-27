@@ -4,7 +4,9 @@ use gtk4::{
     glib, AlertDialog, Application, ApplicationWindow, Box as GtkBox, Button, CssProvider,
     EventControllerKey, Label, Orientation, STYLE_PROVIDER_PRIORITY_APPLICATION,
 };
+use std::cell::RefCell;
 use std::process::Command;
+use std::rc::Rc;
 
 const APP_ID: &str = "com.ytpower.menu";
 
@@ -21,7 +23,8 @@ fn lock() {
 }
 
 fn suspend() {
-    run_action("systemctl", &["suspend"]);
+    // run_action("systemctl", &["suspend"]);
+    run_action("bash", &["-c", "pidof hyprlock || hyprlock & Sleep 1; systemctl suspend"]);
 }
 
 fn reboot() {
@@ -38,6 +41,13 @@ fn poweroff() {
     ]);
 }
 
+fn logout() {
+    run_action("bash", &[
+        "-c",
+        "command -v hyprshutdown >/dev/null 2>&1 && hyprshutdown || hyprctl dispatch 'hl.dsp.exit()'",
+    ]);
+}
+
 struct Action {
     label: &'static str,
     icon: &'static str,
@@ -49,6 +59,7 @@ struct Action {
 const ACTIONS: &[Action] = &[
     Action { label: "Lock",     icon: "\u{f023}", accent_class: "accent-blue",   confirm: false, run: lock },
     Action { label: "Sleep",    icon: "\u{f186}", accent_class: "accent-lavender", confirm: false, run: suspend },
+    Action { label: "Logout",   icon: "\u{f2f5}", accent_class: "accent-green",  confirm: false, run: logout },
     Action { label: "Reboot",   icon: "\u{f021}", accent_class: "accent-peach",  confirm: true,  run: reboot },
     Action { label: "Shutdown", icon: "\u{f011}", accent_class: "accent-red",    confirm: true,  run: poweroff },
 ];
@@ -86,6 +97,8 @@ fn build_ui(app: &Application) {
     let button_row = GtkBox::new(Orientation::Horizontal, 18);
     button_row.set_halign(gtk4::Align::Center);
 
+    let buttons = Rc::new(RefCell::new(Vec::new()));
+
     for action in ACTIONS {
         let btn_box = GtkBox::new(Orientation::Vertical, 8);
 
@@ -95,6 +108,7 @@ fn build_ui(app: &Application) {
         let button = Button::builder().child(&icon_label).build();
         button.add_css_class("power-button");
         button.add_css_class(action.accent_class);
+        buttons.borrow_mut().push(button.clone());
 
         let caption = Label::new(Some(action.label));
         caption.add_css_class("power-caption");
@@ -123,16 +137,39 @@ fn build_ui(app: &Application) {
     root.append(&button_row);
     window.set_child(Some(&root));
 
+    // Set initial focus on first button
+    buttons.borrow().first().map(|b| b.grab_focus());
+
     let key_controller = EventControllerKey::new();
     let window_weak = window.downgrade();
+    let buttons_nav = buttons.clone();
     key_controller.connect_key_pressed(move |_, keyval, _, _| {
-        if keyval == gtk4::gdk::Key::Escape {
-            if let Some(window) = window_weak.upgrade() {
-                window.close();
+        match keyval {
+            gtk4::gdk::Key::Escape => {
+                if let Some(window) = window_weak.upgrade() {
+                    window.close();
+                }
+                glib::Propagation::Stop
             }
-            glib::Propagation::Stop
-        } else {
-            glib::Propagation::Proceed
+            gtk4::gdk::Key::Right | gtk4::gdk::Key::Down => {
+                let b = buttons_nav.borrow();
+                let current = b.iter().position(|btn| btn.is_focus());
+                if let Some(i) = current {
+                    let next = (i + 1) % b.len();
+                    b[next].grab_focus();
+                }
+                glib::Propagation::Stop
+            }
+            gtk4::gdk::Key::Left | gtk4::gdk::Key::Up => {
+                let b = buttons_nav.borrow();
+                let current = b.iter().position(|btn| btn.is_focus());
+                if let Some(i) = current {
+                    let prev = (i + b.len() - 1) % b.len();
+                    b[prev].grab_focus();
+                }
+                glib::Propagation::Stop
+            }
+            _ => glib::Propagation::Proceed,
         }
     });
     window.add_controller(key_controller);
@@ -195,7 +232,8 @@ window.power-menu-window {
     transition: all 150ms ease-in-out;
 }
 
-.power-button:hover {
+.power-button:hover,
+.power-button:focus-visible {
     background-color: #45475a;
 }
 
@@ -211,15 +249,23 @@ window.power-menu-window {
     color: #a6adc8;
 }
 
-.accent-blue:hover     { border-color: #89b4fa; }
-.accent-blue .power-icon     { color: #89b4fa; }
+.accent-blue:hover,
+.accent-blue:focus-visible { border-color: #89b4fa; }
+.accent-blue .power-icon   { color: #89b4fa; }
 
-.accent-lavender:hover { border-color: #b4befe; }
-.accent-lavender .power-icon { color: #b4befe; }
+.accent-lavender:hover,
+.accent-lavender:focus-visible { border-color: #b4befe; }
+.accent-lavender .power-icon   { color: #b4befe; }
 
-.accent-peach:hover    { border-color: #fab387; }
-.accent-peach .power-icon    { color: #fab387; }
+.accent-peach:hover,
+.accent-peach:focus-visible { border-color: #fab387; }
+.accent-peach .power-icon   { color: #fab387; }
 
-.accent-red:hover      { border-color: #f38ba8; }
-.accent-red .power-icon      { color: #f38ba8; }
+.accent-red:hover,
+.accent-red:focus-visible { border-color: #f38ba8; }
+.accent-red .power-icon   { color: #f38ba8; }
+
+.accent-green:hover,
+.accent-green:focus-visible { border-color: #a6e3a1; }
+.accent-green .power-icon   { color: #a6e3a1; }
 "#;
